@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./style.css" />
+    <title>家庭账本 · Household Budget</title>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="top">
+        <div class="household-row">
+          <h1 id="householdTitle">我家账本</h1>
+          <span class="sub">家庭预算 · 收支一目了然</span>
+        </div>
+        <nav class="topnav" aria-label="栏目导航">
+          <a href="#sec-add">记一笔</a>
+          <a href="#sec-charts">图表</a>
+          <a href="#sec-budgets">分类预算</a>
+          <a href="#sec-goals">储蓄目标</a>
+          <a href="#sec-ledger">账本</a>
+          <a href="#sec-settings">设置与数据</a>
+        </nav>
+        <div class="month-bar">
+          <button class="mnav" id="prevMonth" aria-label="上个月">‹</button>
+          <div class="month-label" id="monthLabel">—</div>
+          <button class="mnav" id="nextMonth" aria-label="下个月">›</button>
+          <button class="btn-today" id="thisMonth">回到本月</button>
+          <span class="offline-note">数据只存在这台设备的浏览器里，离线也能用</span>
+        </div>
+      </header>
+
+      <section class="summary" aria-label="本月概览">
+        <div class="stat"><div class="k">本月结余</div><div class="v" id="statBalance">—</div><div class="hint">收入 − 支出</div></div>
+        <div class="stat"><div class="k">本月收入</div><div class="v pos" id="statIncome">—</div><div class="hint" id="statIncomeCount"></div></div>
+        <div class="stat"><div class="k">本月支出</div><div class="v neg" id="statExpense">—</div><div class="hint" id="statExpenseCount"></div></div>
+        <div class="stat"><div class="k">储蓄率</div><div class="v" id="statRate">—</div><div class="hint">结余 ÷ 收入</div></div>
+      </section>
+
+      <div class="grid">
+        <div class="col">
+          <!-- add / edit -->
+          <section class="card" id="sec-add" aria-label="记一笔">
+            <h2 id="formTitle">记一笔</h2>
+            <p class="desc">花了钱、发了工资，都记在这里。</p>
+            <div class="type-toggle" role="group" aria-label="类型">
+              <button type="button" id="typeExpense">支出</button>
+              <button type="button" id="typeIncome">收入</button>
+            </div>
+            <label class="f" for="fAmount">金额</label>
+            <div class="amount-wrap"><span class="cur" id="curSymbol">$</span><input type="number" id="fAmount" inputmode="decimal" min="0" step="0.01" placeholder="0.00" /></div>
+            <label class="f" for="fCategory">分类</label>
+            <select id="fCategory"></select>
+            <div class="quick-cats" id="quickCats"></div>
+            <label class="f" for="fDate">日期</label>
+            <input type="date" id="fDate" />
+            <label class="f" for="fNote">备注（可选）</label>
+            <input type="text" id="fNote" placeholder="比如：超市买菜、房租、电费…" maxlength="60" />
+            <div class="form-err" id="formErr"></div>
+            <button class="btn-primary" id="btnSaveTx">＋ 添加支出</button>
+            <button class="btn-ghost" id="btnCancelEdit">取消编辑</button>
+          </section>
+
+          <!-- budgets -->
+          <section class="card" id="sec-budgets" aria-label="分类预算">
+            <h2>分类预算</h2>
+            <p class="desc">给每个支出分类设一个月上限，花到 80% 会提醒，超了会标红。</p>
+            <div id="budgetList"></div>
+          </section>
+
+          <!-- goals -->
+          <section class="card" id="sec-goals" aria-label="储蓄目标">
+            <h2>储蓄目标</h2>
+            <p class="desc">旅行、换家电、应急金……先定个目标，再一点点攒。</p>
+            <div class="goal-form">
+              <input type="text" id="gName" placeholder="目标名称，如：年底旅行" maxlength="30" />
+              <input type="number" id="gTarget" placeholder="目标金额" min="0" step="0.01" inputmode="decimal" />
+            </div>
+            <button class="btn-add-goal" id="btnAddGoal">＋ 新建目标</button>
+            <div class="form-err" id="goalErr"></div>
+            <div id="goalList"></div>
+          </section>
+        </div>
+
+        <div class="col">
+          <div class="charts" id="sec-charts">
+            <section class="card" aria-label="支出构成">
+              <h2>本月支出构成</h2>
+              <p class="desc">钱都花到哪儿去了。</p>
+              <div id="donutArea"></div>
+            </section>
+            <section class="card" aria-label="近六个月对比">
+              <h2>近 6 个月</h2>
+              <p class="desc">收入与支出对比。</p>
+              <div id="barsArea"></div>
+              <div class="chart-key">
+                <span><i class="dot" style="background:var(--teal)"></i>收入</span>
+                <span><i class="dot" style="background:var(--coral)"></i>支出</span>
+              </div>
+            </section>
+          </div>
+
+          <!-- ledger -->
+          <section class="card" id="sec-ledger" aria-label="账本">
+            <h2>账本</h2>
+            <p class="desc" id="ledgerDesc">全部记录，按日期从新到旧。</p>
+            <div class="ledger-tools">
+              <input type="search" class="search" id="q" placeholder="搜备注或分类，如：房租" />
+              <div class="chips" role="group" aria-label="筛选">
+                <button type="button" data-f="all" class="on">全部</button>
+                <button type="button" data-f="income">收入</button>
+                <button type="button" data-f="expense">支出</button>
+              </div>
+            </div>
+            <div id="txList"></div>
+            <div class="ledger-foot" id="ledgerFoot"></div>
+          </section>
+
+          <!-- settings & data -->
+          <section class="card" id="sec-settings" aria-label="设置与数据">
+            <h2>设置与数据</h2>
+            <p class="desc">家庭名称和货币单位随时可改；换设备前记得先导出备份。</p>
+            <div class="sample-note" id="sampleNote">当前显示的是示例家庭数据，帮你先看看账本长什么样。点「清空全部数据」可删掉它们，记自己的账；也可以随时点「恢复示例数据」再看回来。</div>
+            <div class="set-grid">
+              <div>
+                <label class="f" for="setName">家庭名称</label>
+                <input type="text" id="setName" maxlength="20" placeholder="如：小明的家" />
+              </div>
+              <div>
+                <label class="f" for="setCurrency">货币</label>
+                <select id="setCurrency">
+                  <option value="SGD">SGD · 新加坡元</option>
+                  <option value="CNY">CNY · 人民币</option>
+                  <option value="USD">USD · 美元</option>
+                  <option value="EUR">EUR · 欧元</option>
+                  <option value="GBP">GBP · 英镑</option>
+                  <option value="JPY">JPY · 日元</option>
+                  <option value="MYR">MYR · 马来西亚令吉</option>
+                  <option value="AUD">AUD · 澳元</option>
+                  <option value="HKD">HKD · 港币</option>
+                </select>
+              </div>
+            </div>
+            <label class="f">备份与导出</label>
+            <div class="data-btns">
+              <button type="button" id="btnExportJson">导出 JSON 备份</button>
+              <label for="fileImport">导入 JSON 备份</label>
+              <input type="file" id="fileImport" accept="application/json,.json" hidden />
+              <button type="button" id="btnExportCsv">导出 CSV 表格</button>
+              <button type="button" id="btnRestoreSample">恢复示例数据</button>
+              <button type="button" class="danger" id="btnClear">清空全部数据</button>
+            </div>
+            <div class="msg" id="dataMsg"></div>
+          </section>
+        </div>
+      </div>
+
+      <footer>
+        家庭账本 · 静态网站，无服务器、无账号<br />
+        所有记录保存在当前浏览器的本地存储中，清除浏览器数据会一并删除，请定期导出备份。
+      </footer>
+    </div>
+
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
